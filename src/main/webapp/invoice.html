@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { margin: 0; padding: 0; }
+            .invoice-box { box-shadow: none; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+<div id="header-placeholder" class="no-print"></div>
+
+<div style="max-width:900px;margin:30px auto;padding:0 24px">
+    <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <a href="/slsmartfashion/my-account.html" class="btn btn-dark">← Back to Orders</a>
+        <div style="display:flex;gap:10px">
+            <button class="btn btn-primary" onclick="window.print()">🖨️ Print Invoice</button>
+        </div>
+    </div>
+
+    <div id="invoiceContainer">
+        <div style="text-align:center;padding:60px"><div class="spinner"></div></div>
+    </div>
+</div>
+
+<div id="footer-placeholder" class="no-print"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('');
+    const orderId = new URLSearchParams(window.location.search).get('orderId');
+
+    async function loadInvoice() {
+        if (!orderId) { document.getElementById('invoiceContainer').innerHTML = '<p style="text-align:center;padding:60px;color:var(--gray-500)">No order ID provided.</p>'; return; }
+        const data = await apiGet(`/admin/orders/${orderId}/invoice`);
+        if (!data.status) {
+            document.getElementById('invoiceContainer').innerHTML = `<p style="text-align:center;padding:60px;color:var(--red)">${data.message || 'Invoice not found!'}</p>`;
+            return;
+        }
+        renderInvoice(data.invoice);
+    }
+
+    function renderInvoice(inv) {
+        const statusCls = inv.status === 'APPROVED' ? 'APPROVED' : inv.status === 'PENDING' ? 'PENDING' : 'REJECTED';
+        const today = new Date(inv.createdAt || Date.now()).toLocaleDateString('en-LK', { year:'numeric', month:'long', day:'numeric' });
+        const subtotal = (inv.items || []).reduce((s, i) => s + i.subtotal, 0);
+
+        document.getElementById('invoiceContainer').innerHTML = `
+        <div class="invoice-box">
+            <div class="invoice-header">
+                <div class="invoice-logo">
+                    <div style="font-size:36px;margin-bottom:6px">👗</div>
+                    <div class="brand-name">SL Smart Fashion</div>
+                    <div class="brand-tag">Sri Lanka's Premier Fashion Store</div>
+                    <div style="color:var(--gray-500);font-size:12px;margin-top:8px">
+                        📧 info@slsmartfashion.lk<br>
+                        🌐 slsmartfashion.lk | 🇱🇰 Sri Lanka
+                    </div>
+                </div>
+                <div class="invoice-info">
+                    <div style="font-size:13px;color:var(--gray-500);text-transform:uppercase;font-weight:600;margin-bottom:4px">INVOICE</div>
+                    <div class="invoice-id">${inv.orderId || '#ORD' + orderId}</div>
+                    <div class="invoice-date">📅 ${today}</div>
+                    <div style="margin-top:10px">
+                        <span class="invoice-status ${statusCls}">${inv.status}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Info -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-bottom:30px">
+                <div style="background:var(--gray-100);padding:20px;border-radius:10px">
+                    <h4 style="font-size:12px;text-transform:uppercase;color:var(--gray-500);font-weight:700;margin-bottom:12px">Bill To</h4>
+                    <div style="font-size:16px;font-weight:700;color:var(--dark-blue)">${inv.customerName}</div>
+                    <div style="font-size:13px;color:var(--gray-500);margin-top:4px">📧 ${inv.customerEmail}</div>
+                </div>
+                <div style="background:var(--gray-100);padding:20px;border-radius:10px">
+                    <h4 style="font-size:12px;text-transform:uppercase;color:var(--gray-500);font-weight:700;margin-bottom:12px">Delivery Info</h4>
+                    <div style="font-size:14px;font-weight:600;color:var(--dark-blue)">🚚 ${inv.deliveryType}</div>
+                    <div style="font-size:13px;color:var(--gray-500);margin-top:4px">Delivery charge: LKR ${parseFloat(inv.deliveryPrice || 0).toLocaleString()}</div>
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <table class="invoice-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th style="text-align:center">Qty</th>
+                        <th style="text-align:right">Unit Price</th>
+                        <th style="text-align:right">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${(inv.items || []).map((item, i) => `
+                    <tr>
+                        <td style="color:var(--gray-500)">${i + 1}</td>
+                        <td style="font-weight:600">${item.productName}</td>
+                        <td style="text-align:center">${item.qty}</td>
+                        <td style="text-align:right">LKR ${parseFloat(item.price).toLocaleString()}</td>
+                        <td style="text-align:right;font-weight:700">LKR ${parseFloat(item.subtotal).toLocaleString()}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>
+
+            <!-- Totals -->
+            <div class="invoice-totals">
+                <div class="invoice-total-row">
+                    <span style="color:var(--gray-500)">Subtotal</span>
+                    <span>LKR ${parseFloat(subtotal).toLocaleString()}</span>
+                </div>
+                <div class="invoice-total-row">
+                    <span style="color:var(--gray-500)">Delivery</span>
+                    <span>LKR ${parseFloat(inv.deliveryPrice || 0).toLocaleString()}</span>
+                </div>
+                <div class="invoice-total-final">
+                    <span>Total</span>
+                    <span style="color:var(--red)">LKR ${parseFloat(inv.totalAmount).toLocaleString()}</span>
+                </div>
+            </div>
+
+            <!-- Footer Note -->
+            <div style="margin-top:40px;padding-top:24px;border-top:2px dashed var(--gray-200);text-align:center">
+                <p style="color:var(--gray-500);font-size:13px;line-height:1.8">
+                    Thank you for shopping with <strong>SL Smart Fashion</strong>! 🙏<br>
+                    For support: 📧 info@slsmartfashion.lk<br>
+                    This is a computer-generated invoice and does not require a signature.
+                </p>
+            </div>
+        </div>`;
+
+        document.title = `Invoice ${inv.orderId} - SL Smart Fashion`;
+    }
+
+    loadInvoice();
+</script>
+</body>
+</html>

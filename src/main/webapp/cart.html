@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="header-placeholder"></div>
+
+<div style="background:var(--dark-blue);padding:30px 40px">
+    <h1 style="color:var(--white);font-size:28px;font-weight:800;margin-bottom:6px">🛒 Shopping Cart</h1>
+    <p style="color:#aaa;font-size:14px">Review your items and proceed to checkout</p>
+</div>
+
+<div style="max-width:1200px;margin:30px auto;padding:0 30px;display:grid;grid-template-columns:1fr 360px;gap:30px" id="cartLayout">
+    <div id="cartItems">
+        <div class="spinner"></div>
+    </div>
+    <div id="cartSummary"></div>
+</div>
+
+<div id="footer-placeholder"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('cart');
+    let cartData = [];
+
+    async function loadCart() {
+        const data = await apiGet('/cart');
+        cartData = data.cartList || [];
+        renderCart();
+    }
+
+    function renderCart() {
+        const el = document.getElementById('cartItems');
+        const summaryEl = document.getElementById('cartSummary');
+
+        if (cartData.length === 0) {
+            el.innerHTML = `
+            <div style="text-align:center;padding:80px;background:var(--white);border-radius:12px;box-shadow:var(--shadow)">
+                <div style="font-size:72px;margin-bottom:20px">🛒</div>
+                <h2 style="color:var(--dark-blue);margin-bottom:12px">Your Cart is Empty</h2>
+                <p style="color:var(--gray-500);margin-bottom:30px">Add some items to get started!</p>
+                <a href="/slsmartfashion/search.html" class="btn btn-primary">🛍️ Continue Shopping</a>
+            </div>`;
+            summaryEl.innerHTML = '';
+            document.getElementById('cartLayout').style.gridTemplateColumns = '1fr';
+            return;
+        }
+
+        document.getElementById('cartLayout').style.gridTemplateColumns = '1fr 360px';
+
+        // Cart items
+        let itemsHtml = `<div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);padding:24px">
+            <h3 style="font-size:18px;font-weight:700;color:var(--dark-blue);margin-bottom:20px;padding-bottom:14px;border-bottom:2px solid var(--gray-200)">
+                🛍️ Cart Items (${cartData.length})
+            </h3>`;
+        cartData.forEach(item => {
+            const img = item.images && item.images.length > 0 ? item.images[0] : 'https://via.placeholder.com/90x90?text=Fashion';
+            itemsHtml += `
+            <div class="cart-item" id="cartItem-${item.cartId}">
+                <img class="cart-item-img" src="${img}" alt="${item.productName}" onerror="this.src='https://via.placeholder.com/90x90?text=Fashion'">
+                <div class="cart-item-details">
+                    <div class="cart-item-name">${item.productName}</div>
+                    <div class="cart-item-meta">
+                        ${item.sizeValue ? `📏 ${item.sizeValue}` : ''} 
+                        ${item.colorValue ? `🎨 ${item.colorValue}` : ''}
+                        ${item.discount > 0 ? `<span style="background:var(--red);color:white;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">-${item.discount}% OFF</span>` : ''}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+                        <div class="qty-control">
+                            <button class="qty-btn" onclick="updateQty(${item.cartId}, ${item.qty - 1})">−</button>
+                            <input type="number" class="qty-input" value="${item.qty}" min="1" max="${item.availableQty || 99}"
+                                   onchange="updateQty(${item.cartId}, this.value)" id="qty-${item.cartId}">
+                            <button class="qty-btn" onclick="updateQty(${item.cartId}, ${item.qty + 1})">+</button>
+                        </div>
+                        <button onclick="removeItem(${item.cartId})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px">
+                            🗑️ Remove
+                        </button>
+                    </div>
+                </div>
+                <div style="text-align:right">
+                    ${item.discount > 0 ? `<div style="color:var(--gray-500);text-decoration:line-through;font-size:13px">LKR ${parseFloat(item.price).toLocaleString()}</div>` : ''}
+                    <div class="cart-item-price">LKR ${parseFloat(item.finalPrice || item.price).toLocaleString()}</div>
+                    <div style="color:var(--gray-500);font-size:13px;margin-top:4px">Subtotal: LKR ${(parseFloat(item.finalPrice || item.price) * item.qty).toLocaleString()}</div>
+                </div>
+            </div>`;
+        });
+        itemsHtml += `
+            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-200);display:flex;justify-content:space-between;align-items:center">
+                <a href="/slsmartfashion/search.html" class="btn btn-outline" style="color:var(--dark-blue);border-color:var(--gray-200)">← Continue Shopping</a>
+                <button onclick="clearCart()" style="background:none;border:none;color:var(--gray-500);cursor:pointer;font-size:13px">🗑️ Clear All</button>
+            </div>
+        </div>`;
+        el.innerHTML = itemsHtml;
+
+        // Order Summary
+        let subtotal = cartData.reduce((sum, i) => sum + parseFloat(i.finalPrice || i.price) * i.qty, 0);
+        summaryEl.innerHTML = `
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);padding:24px;position:sticky;top:100px">
+            <h3 style="font-size:18px;font-weight:700;color:var(--dark-blue);margin-bottom:20px;padding-bottom:14px;border-bottom:2px solid var(--gray-200)">
+                📋 Order Summary
+            </h3>
+            ${cartData.map(i => `
+            <div class="order-summary-item">
+                <span style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.productName} ×${i.qty}</span>
+                <span style="font-weight:600">LKR ${(parseFloat(i.finalPrice || i.price) * i.qty).toLocaleString()}</span>
+            </div>`).join('')}
+            <div class="order-summary-item">
+                <span>Shipping</span>
+                <span style="color:var(--gray-500)">Calculated at checkout</span>
+            </div>
+            <div class="order-summary-total">
+                <span>Total</span>
+                <span style="color:var(--red)">LKR ${subtotal.toLocaleString()}</span>
+            </div>
+            <a href="/slsmartfashion/checkout.html" class="btn btn-primary btn-block" style="margin-top:20px;font-size:16px">
+                🛒 Proceed to Checkout
+            </a>
+            <div style="margin-top:16px;text-align:center;font-size:12px;color:var(--gray-500)">
+                🔒 Secure checkout powered by PayHere
+            </div>
+        </div>`;
+    }
+
+    async function updateQty(cartId, qty) {
+        qty = parseInt(qty);
+        if (isNaN(qty) || qty < 1) { removeItem(cartId); return; }
+        const data = await apiGet(`/cart/update/${cartId}?qty=${qty}`);
+        if (data.status) {
+            const item = cartData.find(i => i.cartId === cartId);
+            if (item) item.qty = qty;
+            renderCart();
+            loadCartCount();
+        } else { showToast(data.message || 'Update failed!', 'error'); }
+    }
+
+    async function removeItem(cartId) {
+        const data = await apiGet(`/cart/remove/${cartId}`);
+        if (data.status) {
+            cartData = cartData.filter(i => i.cartId !== cartId);
+            renderCart();
+            loadCartCount();
+            showToast('Item removed!', 'success');
+        } else showToast(data.message || 'Failed!', 'error');
+    }
+
+    async function clearCart() {
+        for (const item of cartData) await apiGet(`/cart/remove/${item.cartId}`);
+        cartData = [];
+        renderCart();
+        loadCartCount();
+        showToast('Cart cleared!', 'success');
+    }
+
+    loadCart();
+</script>
+</body>
+</html>

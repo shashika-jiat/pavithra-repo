@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-header">
+            <div style="font-size:32px;margin-bottom:8px">👗</div>
+            <h2>SL Smart Fashion</h2>
+            <p>Admin Panel</p>
+        </div>
+        <nav class="admin-nav">
+            <a href="" onclick="window.location.href=CTX+'/admin/dashboard.html';return false;" class="admin-nav-item"><i>📊</i> Dashboard</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="admin-nav-item"><i>👕</i> Products</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="admin-nav-item"><i>➕</i> Add Product</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" class="admin-nav-item"><i>📦</i> Orders</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/users.html';return false;" class="admin-nav-item active"><i>👥</i> Users</a>
+            <a href="" onclick="window.location.href=CTX+'/index.html';return false;" class="admin-nav-item"><i>🏠</i> View Store</a>
+            <a onclick="adminLogout()" class="admin-nav-item" style="color:#ff6b6b;cursor:pointer"><i>🚪</i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="admin-content">
+        <div class="admin-header">
+            <h1>👥 All Users</h1>
+            <span id="userCount" style="color:var(--gray-500);font-size:13px"></span>
+        </div>
+
+        <div style="background:var(--white);border-radius:10px;padding:16px 20px;box-shadow:var(--shadow);margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap">
+            <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search by name or email..." style="max-width:340px" oninput="filterUsers()">
+            <select id="statusFilter" class="form-control form-select" style="width:auto" onchange="filterUsers()">
+                <option value="">All Statuses</option>
+                <option value="VERIFIED">VERIFIED</option>
+                <option value="PENDING">PENDING</option>
+            </select>
+        </div>
+
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">
+            <div id="usersTable">
+                <div style="text-align:center;padding:40px"><div class="spinner"></div></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+    let allUsers = [];
+
+    async function loadUsers() {
+        const data = await apiGet('/admin/users');
+        allUsers = data.users || [];
+        document.getElementById('userCount').textContent = `${allUsers.length} total users`;
+        renderTable(allUsers);
+    }
+
+    function filterUsers() {
+        const kw = document.getElementById('searchInput').value.toLowerCase();
+        const status = document.getElementById('statusFilter').value;
+        const filtered = allUsers.filter(u => {
+            const matchKw = !kw || (u.firstName+' '+u.lastName).toLowerCase().includes(kw) || u.email.toLowerCase().includes(kw);
+            const matchStatus = !status || u.status === status;
+            return matchKw && matchStatus;
+        });
+        renderTable(filtered);
+    }
+
+    function renderTable(users) {
+        if (users.length === 0) {
+            document.getElementById('usersTable').innerHTML = '<div style="text-align:center;padding:60px"><div style="font-size:48px;margin-bottom:12px">👥</div><h3>No users found</h3></div>';
+            return;
+        }
+        const badge = s => {
+            const cls = s==='VERIFIED'?'badge-success':s==='PENDING'?'badge-warning':'badge-info';
+            return `<span class="badge ${cls}">${s}</span>`;
+        };
+        document.getElementById('usersTable').innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Avatar</th><th>Name</th><th>Email</th><th>Status</th><th>Role</th></tr></thead>
+            <tbody>
+            ${users.map(u => {
+                const img = u.profileImage ? `<img src="${u.profileImage}" style="width:38px;height:38px;border-radius:50%;object-fit:cover">` : `<div style="width:38px;height:38px;border-radius:50%;background:var(--dark-blue);display:flex;align-items:center;justify-content:center;color:white;font-size:16px">👤</div>`;
+                return `
+                <tr>
+                    <td>${img}</td>
+                    <td style="font-weight:600">${u.firstName} ${u.lastName}</td>
+                    <td style="color:var(--gray-500)">${u.email}</td>
+                    <td>${badge(u.status)}</td>
+                    <td>${u.isAdmin ? '<span class="badge badge-danger">Admin</span>' : '<span class="badge badge-info">User</span>'}</td>
+                </tr>`;
+            }).join('')}
+            </tbody>
+        </table>`;
+    }
+
+    async function adminLogout() {
+        await apiGet('/auth/logout');
+        window.location.replace(CTX + '/sign-in.html');
+    }
+
+    loadUsers();
+</script>
+</body>
+</html>

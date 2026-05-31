@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Products - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <style>
+        .modal-overlay { display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:2000;align-items:center;justify-content:center; }
+        .modal-overlay.open { display:flex; }
+        .modal-box { background:white;border-radius:16px;padding:32px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+        .img-preview-grid { display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;min-height:40px; }
+        .img-wrap { position:relative;width:80px;height:80px; }
+        .img-wrap img { width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid var(--gray-200); }
+        .img-wrap .del-btn { position:absolute;top:-6px;right:-6px;background:var(--red);color:white;border:none;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;line-height:20px;text-align:center;padding:0; }
+        .drop-zone { border:2px dashed var(--gray-200);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--gray-100); }
+        .drop-zone:hover,.drop-zone.dragover { border-color:var(--red);background:#fff0f1; }
+    </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Image Upload Modal -->
+<div class="modal-overlay" id="imageModal">
+    <div class="modal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+            <h2 style="font-size:18px;font-weight:700;color:var(--dark-blue)">📷 Manage Images</h2>
+            <button onclick="closeModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--gray-500)">✕</button>
+        </div>
+        <p id="modalProductName" style="font-weight:600;color:var(--red);margin-bottom:16px"></p>
+
+        <div style="margin-bottom:16px">
+            <p style="font-size:13px;font-weight:600;color:var(--gray-500);margin-bottom:8px">CURRENT IMAGES</p>
+            <div class="img-preview-grid" id="currentImages"></div>
+        </div>
+
+        <div style="margin-bottom:20px">
+            <p style="font-size:13px;font-weight:600;color:var(--gray-500);margin-bottom:8px">ADD NEW IMAGES</p>
+            <div class="drop-zone" onclick="document.getElementById('newImagesInput').click()"
+                 ondragover="event.preventDefault();this.classList.add('dragover')"
+                 ondragleave="this.classList.remove('dragover')"
+                 ondrop="handleDrop(event)">
+                <div style="font-size:32px;margin-bottom:8px">📁</div>
+                <p style="font-weight:600;color:var(--dark-blue)">Click or drag & drop images here</p>
+                <p style="font-size:12px;color:var(--gray-500);margin-top:4px">JPG, PNG, WebP, GIF supported</p>
+            </div>
+            <input type="file" id="newImagesInput" accept="image/*" multiple style="display:none" onchange="previewNewImages(this.files)">
+            <div class="img-preview-grid" id="newImagesPreview" style="margin-top:12px"></div>
+        </div>
+
+        <div style="display:flex;gap:10px">
+            <button id="uploadBtn" onclick="uploadImages()" class="btn btn-primary" style="flex:1">📤 Upload Images</button>
+            <button onclick="closeModal()" class="btn btn-dark">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-header">
+            <div style="font-size:32px;margin-bottom:8px">👗</div>
+            <h2>SL Smart Fashion</h2>
+            <p>Admin Panel</p>
+        </div>
+        <nav class="admin-nav">
+            <a href="" onclick="window.location.href=CTX+'/admin/dashboard.html';return false;" class="admin-nav-item"><i>📊</i> Dashboard</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="admin-nav-item active"><i>👕</i> Products</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="admin-nav-item"><i>➕</i> Add Product</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" class="admin-nav-item"><i>📦</i> Orders</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/users.html';return false;" class="admin-nav-item"><i>👥</i> Users</a>
+            <a href="" onclick="window.location.href=CTX+'/index.html';return false;" class="admin-nav-item"><i>🏠</i> View Store</a>
+            <a onclick="adminLogout()" class="admin-nav-item" style="color:#ff6b6b;cursor:pointer"><i>🚪</i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="admin-content">
+        <div class="admin-header">
+            <h1>👕 All Products</h1>
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="btn btn-primary">➕ Add Product</a>
+        </div>
+
+        <div style="background:var(--white);border-radius:10px;padding:16px 20px;box-shadow:var(--shadow);margin-bottom:24px;display:flex;gap:12px;align-items:center">
+            <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search products..." style="max-width:340px" oninput="filterTable()">
+            <span id="productCount" style="color:var(--gray-500);font-size:13px"></span>
+        </div>
+
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">
+            <div id="productsTable">
+                <div style="text-align:center;padding:40px"><div class="spinner"></div></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+    let allProducts = [];
+    let currentProductId = null;
+    let newFilesToUpload = [];
+
+    async function loadProducts() {
+        const data = await apiGet('/products/all');
+        allProducts = data.products || [];
+        renderTable(allProducts);
+        document.getElementById('productCount').textContent = `${allProducts.length} products`;
+    }
+
+    function filterTable() {
+        const kw = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = allProducts.filter(p => p.name.toLowerCase().includes(kw) || (p.categoryName||'').toLowerCase().includes(kw));
+        renderTable(filtered);
+    }
+
+    function renderTable(products) {
+        if (products.length === 0) {
+            document.getElementById('productsTable').innerHTML = `
+            <div style="text-align:center;padding:60px">
+                <div style="font-size:48px;margin-bottom:12px">👕</div>
+                <h3>No products found</h3>
+                <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="btn btn-primary" style="margin-top:16px">➕ Add First Product</a>
+            </div>`;
+            return;
+        }
+        document.getElementById('productsTable').innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Size</th><th>Color</th><th>Price</th><th>Qty</th><th>Discount</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            ${products.map(p => {
+                const img = p.images && p.images.length > 0 ? p.images[0] : (CTX + '/assets/img/no-image.svg');
+                const badgeCls = p.statusValue === 'APPROVED' ? 'badge-success' : p.statusValue === 'PENDING' ? 'badge-warning' : 'badge-danger';
+                const imgCount = p.images ? p.images.length : 0;
+                const imgsJson = JSON.stringify(p.images || []).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+                const safeName = p.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+                return `
+                <tr>
+                    <td style="position:relative">
+                        <img src="${img}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:2px solid var(--gray-200);cursor:pointer"
+                             onerror="this.onerror=null;this.src=CTX+'/assets/img/no-image.svg'"
+                             onclick="openImageModal(${p.id},'${safeName}','${imgsJson}')" title="Click to manage images">
+                        <span style="position:absolute;bottom:2px;right:2px;background:var(--dark-blue);color:white;font-size:9px;border-radius:4px;padding:1px 4px">${imgCount}📷</span>
+                    </td>
+                    <td style="font-weight:600;max-width:180px"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</div></td>
+                    <td>${p.categoryName || '—'}</td>
+                    <td>${p.sizeValue || '—'}</td>
+                    <td>${p.colorValue || '—'}</td>
+                    <td style="font-weight:700;color:var(--red)">LKR ${parseFloat(p.finalPrice||p.price).toLocaleString()}</td>
+                    <td><span class="${p.qty <= 5 ? 'badge badge-warning' : ''}">${p.qty}</span></td>
+                    <td>${p.discount > 0 ? '<span class="badge badge-success">-'+p.discount+'%</span>' : '—'}</td>
+                    <td><span class="badge ${badgeCls}">${p.statusValue || '—'}</span></td>
+                    <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            <button onclick="openImageModal(${p.id},'${safeName}','${imgsJson}')" class="btn btn-sm" style="background:#6366f1;color:white" title="Manage Images">📷</button>
+                            <a href="" onclick="window.open(CTX+'/product.html?id=${p.id}');return false;" class="btn btn-sm btn-dark" title="View">👁️</a>
+                            <button onclick="deleteProduct(${p.id},'${safeName}')" class="btn btn-sm" style="background:var(--red);color:white" title="Delete">🗑️</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('')}
+            </tbody>
+        </table>`;
+    }
+
+    function openImageModal(productId, productName, imgsJson) {
+        currentProductId = productId;
+        newFilesToUpload = [];
+        document.getElementById('newImagesPreview').innerHTML = '';
+        document.getElementById('newImagesInput').value = '';
+        document.getElementById('modalProductName').textContent = '👕 ' + productName;
+
+        let images = [];
+        try { images = JSON.parse(imgsJson.replace(/&quot;/g, '"')); } catch(e) {}
+
+        const container = document.getElementById('currentImages');
+        if (!images || images.length === 0) {
+            container.innerHTML = '<p style="color:var(--gray-500);font-size:13px;padding:8px 0">No images yet — upload some below!</p>';
+        } else {
+            container.innerHTML = images.map((url, i) => `
+                <div class="img-wrap" id="imgWrap_${i}">
+                    <img src="${url}" onerror="this.onerror=null;this.src=CTX+'/assets/img/no-image.svg'">
+                    <button class="del-btn" onclick="deleteImageByIndex(${productId},${i})" title="Remove">✕</button>
+                </div>`).join('');
+        }
+
+        document.getElementById('imageModal').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('imageModal').classList.remove('open');
+        currentProductId = null;
+        newFilesToUpload = [];
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        e.currentTarget.classList.remove('dragover');
+        previewNewImages(e.dataTransfer.files);
+    }
+
+    function previewNewImages(files) {
+        const preview = document.getElementById('newImagesPreview');
+        [...files].forEach(file => {
+            const idx = newFilesToUpload.length;
+            newFilesToUpload.push(file);
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const wrap = document.createElement('div');
+                wrap.className = 'img-wrap';
+                wrap.id = 'newImg_' + idx;
+                wrap.innerHTML = `<img src="${ev.target.result}"><button class="del-btn" onclick="removeNewFile(${idx})">✕</button>`;
+                preview.appendChild(wrap);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function removeNewFile(idx) {
+        newFilesToUpload[idx] = null;
+        const el = document.getElementById('newImg_' + idx);
+        if (el) el.remove();
+    }
+
+    async function deleteImageByIndex(productId, index) {
+        if (!confirm('Remove this image?')) return;
+        const res = await fetch(`${API}/products/${productId}/images/${index}`, {
+            method: 'DELETE', credentials: 'include'
+        }).then(r => r.json()).catch(() => ({ status: false, message: 'Network error' }));
+
+        if (res.status) {
+            showToast('Image removed!', 'success');
+            await loadProducts();
+            const product = allProducts.find(p => p.id === productId);
+            if (product) openImageModal(productId, product.name, JSON.stringify(product.images || []));
+        } else {
+            showToast(res.message || 'Remove failed!', 'error');
+        }
+    }
+
+    async function uploadImages() {
+        const files = newFilesToUpload.filter(f => f !== null);
+        if (files.length === 0) {
+            showToast('Please select at least one image!', 'error');
+            return;
+        }
+        const btn = document.getElementById('uploadBtn');
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Uploading...';
+
+        const fd = new FormData();
+        files.forEach(f => fd.append('images[]', f));
+
+        try {
+            const res = await fetch(`${API}/products/${currentProductId}/images`, {
+                method: 'POST', credentials: 'include', body: fd
+            }).then(r => r.json());
+
+            if (res.status) {
+                showToast(`${files.length} image(s) uploaded! ✅`, 'success');
+                newFilesToUpload = [];
+                document.getElementById('newImagesPreview').innerHTML = '';
+                await loadProducts();
+                const product = allProducts.find(p => p.id === currentProductId);
+                if (product) openImageModal(currentProductId, product.name, JSON.stringify(product.images || []));
+            } else {
+                showToast(res.message || 'Upload failed!', 'error');
+            }
+        } catch(e) {
+            showToast('Upload error: ' + e.message, 'error');
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '📤 Upload Images';
+    }
+
+    async function deleteProduct(id, name) {
+        if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+        const res = await fetch(`${API}/products/${id}`, { method: 'DELETE', credentials: 'include' }).then(r => r.json());
+        if (res.status) { showToast('Product deleted!', 'success'); allProducts = allProducts.filter(p => p.id !== id); renderTable(allProducts); }
+        else showToast(res.message || 'Delete failed!', 'error');
+    }
+
+    async function adminLogout() {
+        await apiGet('/auth/logout');
+        window.location.replace(CTX + '/sign-in.html');
+    }
+
+    document.getElementById('imageModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    loadProducts();
+</script>
+</body>
+</html>

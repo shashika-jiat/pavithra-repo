@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Account - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="logo-icon-big">📧</div>
+            <h1>Verify Your Email</h1>
+            <p>Enter the 6-digit code sent to your email</p>
+        </div>
+
+        <div id="alertBox" style="display:none"></div>
+
+        <div class="alert alert-info">
+            <span>ℹ️</span>
+            <span>A 6-digit verification code was sent to your email address. Please check your inbox (and spam folder).</span>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <div class="input-group">
+                <span class="input-icon">📧</span>
+                <input type="email" id="email" class="form-control" placeholder="your@email.com">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Verification Code</label>
+            <div class="input-group">
+                <span class="input-icon">🔢</span>
+                <input type="text" id="code" class="form-control" placeholder="6-digit code" maxlength="6"
+                       style="font-size:22px;font-weight:700;letter-spacing:8px;text-align:center">
+            </div>
+        </div>
+
+        <button id="verifyBtn" class="btn btn-primary btn-block" onclick="verify()">
+            ✅ Verify Account
+        </button>
+
+        <div class="auth-divider">or</div>
+        <div class="auth-link">
+            Already verified? <a href="/slsmartfashion/sign-in.html">Sign In →</a>
+        </div>
+    </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    // Pre-fill email from URL
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('email')) document.getElementById('email').value = params.get('email');
+
+    function showAlert(msg, type = 'error') {
+        const el = document.getElementById('alertBox');
+        el.style.display = 'flex';
+        el.className = `alert alert-${type}`;
+        el.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span><span>${msg}</span>`;
+    }
+
+    async function verify() {
+        const email = document.getElementById('email').value.trim();
+        const code = document.getElementById('code').value.trim();
+        if (!email || !code) { showAlert('Please fill in all fields!'); return; }
+        if (code.length !== 6 || isNaN(code)) { showAlert('Enter a valid 6-digit code!'); return; }
+
+        const btn = document.getElementById('verifyBtn');
+        btn.disabled = true; btn.textContent = '⏳ Verifying...';
+
+        const data = await apiPost('/verify', { email, verificationCode: code });
+        btn.disabled = false; btn.innerHTML = '✅ Verify Account';
+
+        if (data.status) {
+            showAlert('Account verified! Redirecting to login...', 'success');
+            setTimeout(() => window.location.href = '/slsmartfashion/sign-in.html', 2000);
+        } else {
+            showAlert(data.message || 'Verification failed!');
+        }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
+</script>
+</body>
+</html>

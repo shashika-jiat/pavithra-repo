@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Product - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-header">
+            <div style="font-size:32px;margin-bottom:8px">👗</div>
+            <h2>SL Smart Fashion</h2>
+            <p>Admin Panel</p>
+        </div>
+        <nav class="admin-nav">
+            <a href="" onclick="window.location.href=CTX+'/admin/dashboard.html';return false;" class="admin-nav-item"><i>📊</i> Dashboard</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="admin-nav-item"><i>👕</i> Products</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="admin-nav-item active"><i>➕</i> Add Product</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" class="admin-nav-item"><i>📦</i> Orders</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/users.html';return false;" class="admin-nav-item"><i>👥</i> Users</a>
+            <a href="" onclick="window.location.href=CTX+'/index.html';return false;" class="admin-nav-item"><i>🏠</i> View Store</a>
+            <a onclick="adminLogout()" class="admin-nav-item" style="color:#ff6b6b;cursor:pointer"><i>🚪</i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="admin-content">
+        <div class="admin-header">
+            <h1>➕ Add New Product</h1>
+        </div>
+
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);padding:32px;max-width:800px">
+            <div id="alertBox" style="display:none"></div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+                <div class="form-group" style="grid-column:1/-1">
+                    <label class="form-label">Product Name *</label>
+                    <input type="text" id="pName" class="form-control" placeholder="e.g. Floral Summer Dress">
+                </div>
+
+                <div class="form-group" style="grid-column:1/-1">
+                    <label class="form-label">Description *</label>
+                    <textarea id="pDesc" class="form-control" rows="4" placeholder="Describe the product..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Price (LKR) *</label>
+                    <input type="number" id="pPrice" class="form-control" placeholder="0.00" min="1" step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Quantity *</label>
+                    <input type="number" id="pQty" class="form-control" placeholder="0" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Discount (%)</label>
+                    <input type="number" id="pDiscount" class="form-control" placeholder="0" min="0" max="100" value="0">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Category *</label>
+                    <select id="pCategory" class="form-control form-select">
+                        <option value="0">-- Select Category --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Size *</label>
+                    <select id="pSize" class="form-control form-select">
+                        <option value="0">-- Select Size --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Color *</label>
+                    <select id="pColor" class="form-control form-select">
+                        <option value="0">-- Select Color --</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="grid-column:1/-1">
+                    <label class="form-label">Product Images</label>
+                    <div id="imagePreview" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
+                    <input type="file" id="imageInput" class="form-control" accept="image/*,.webp,.gif,.bmp,.tiff,.svg" multiple onchange="previewImages(this)">
+                    <small style="color:var(--gray-500)">Select one or more product images (JPG, PNG, WebP, GIF etc.)</small>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:12px;margin-top:8px">
+                <button id="submitBtn" class="btn btn-primary" onclick="addProduct()">➕ Add Product</button>
+                <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="btn btn-dark">Cancel</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+    async function loadFilters() {
+        const data = await apiGet('/products/filter-data');
+        const cats = document.getElementById('pCategory');
+        const sizes = document.getElementById('pSize');
+        const colors = document.getElementById('pColor');
+        (data.categories||[]).forEach(c => cats.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+        (data.sizes||[]).forEach(s => sizes.innerHTML += `<option value="${s.id}">${s.value}</option>`);
+        (data.colors||[]).forEach(c => colors.innerHTML += `<option value="${c.id}">${c.value}</option>`);
+    }
+
+    function previewImages(input) {
+        const preview = document.getElementById('imagePreview');
+        preview.innerHTML = '';
+        [...input.files].forEach(file => {
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.innerHTML += `<img src="${e.target.result}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid var(--gray-200)">`;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function showAlert(msg, type='error') {
+        const el = document.getElementById('alertBox');
+        el.style.display='flex'; el.className=`alert alert-${type}`;
+        el.innerHTML=`<span>${type==='success'?'✅':'❌'}</span><span>${msg}</span>`;
+        el.scrollIntoView({behavior:'smooth'});
+    }
+
+    async function addProduct() {
+        const name = document.getElementById('pName').value.trim();
+        const desc = document.getElementById('pDesc').value.trim();
+        const price = parseFloat(document.getElementById('pPrice').value);
+        const qty = parseInt(document.getElementById('pQty').value);
+        const discount = parseFloat(document.getElementById('pDiscount').value) || 0;
+        const catId = parseInt(document.getElementById('pCategory').value);
+        const sizeId = parseInt(document.getElementById('pSize').value);
+        const colorId = parseInt(document.getElementById('pColor').value);
+        const images = document.getElementById('imageInput').files;
+
+        if (!name) { showAlert('Product name is required!'); return; }
+        if (!desc) { showAlert('Description is required!'); return; }
+        if (!price || price <= 0) { showAlert('Valid price is required!'); return; }
+        if (!qty || qty <= 0) { showAlert('Valid quantity is required!'); return; }
+        if (!catId) { showAlert('Please select a category!'); return; }
+        if (!sizeId) { showAlert('Please select a size!'); return; }
+        if (!colorId) { showAlert('Please select a color!'); return; }
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true; btn.textContent = '⏳ Adding...';
+
+        const fd = new FormData();
+        fd.append('product', JSON.stringify({ name, description: desc, price, qty, discount, categoryId: catId, sizeId, colorId }));
+        [...images].forEach(img => fd.append('images[]', img));
+
+        const res = await fetch(API + '/products', {
+            method: 'POST', credentials: 'include', body: fd
+        }).then(r => r.json());
+
+        btn.disabled = false; btn.innerHTML = '➕ Add Product';
+
+        if (res.status) {
+            showAlert(`Product added successfully! ID: ${res.productId}`, 'success');
+            setTimeout(() => window.location.href = CTX + '/admin/products.html', 1500);
+        } else {
+            showAlert(res.message || 'Failed to add product!');
+        }
+    }
+
+    async function adminLogout() {
+        await apiGet('/auth/logout');
+        window.location.replace(CTX + '/sign-in.html');
+    }
+
+    loadFilters();
+</script>
+</body>
+</html>

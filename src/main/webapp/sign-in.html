@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        /* ── Admin Modal Overlay ── */
+        .admin-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 14, 35, 0.82);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .admin-modal-overlay.open { display: flex; }
+
+        .admin-modal {
+            background: #fff;
+            border-radius: 18px;
+            padding: 44px 40px 36px;
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+            animation: modalIn .22s ease;
+            border-top: 5px solid #E63946;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(-28px) scale(.97); }
+            to   { opacity: 1; transform: translateY(0)    scale(1); }
+        }
+
+        .admin-modal-close {
+            position: absolute;
+            top: 14px; right: 16px;
+            background: none; border: none;
+            font-size: 22px; cursor: pointer;
+            color: #888; line-height: 1;
+            padding: 4px 8px; border-radius: 6px;
+            transition: background .15s;
+        }
+        .admin-modal-close:hover { background: #f0f0f0; color: #333; }
+
+        .admin-modal-head { text-align: center; margin-bottom: 28px; }
+        .admin-modal-head .icon {
+            font-size: 44px; display: block; margin-bottom: 6px;
+        }
+        .admin-badge-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: rgba(230,57,70,.1); color: #E63946;
+            border: 1px solid rgba(230,57,70,.28);
+            border-radius: 20px; padding: 3px 13px;
+            font-size: 11px; font-weight: 700;
+            letter-spacing: 1.1px; text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .admin-modal-head h2 {
+            font-size: 22px; font-weight: 800;
+            color: #1A1A2E; margin: 0 0 4px;
+        }
+        .admin-modal-head p {
+            font-size: 13px; color: #888; margin: 0;
+        }
+
+        /* Admin login button on user form */
+        .btn-admin-trigger {
+            width: 100%;
+            margin-top: 16px;
+            padding: 13px;
+            background: #1A1A2E;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background .2s, transform .15s;
+        }
+        .btn-admin-trigger:hover {
+            background: #E63946;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+
+<!-- ═══════════════════════════════ USER SIGN-IN CARD ═══════════════════════════════ -->
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="logo-icon-big">👗</div>
+            <h1>Welcome Back!</h1>
+            <p>Sign in to your SL Smart Fashion account</p>
+        </div>
+
+        <div id="alertBox" style="display:none"></div>
+
+        <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <div class="input-group">
+                <span class="input-icon">📧</span>
+                <input type="email" id="email" class="form-control" placeholder="you@example.com" autofocus>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" style="display:flex;justify-content:space-between">
+                Password
+                <a href="/slsmartfashion/forgot-password.html" style="color:var(--red);font-size:13px;font-weight:600;text-decoration:none">Forgot Password?</a>
+            </label>
+            <div class="input-group">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="password" class="form-control" placeholder="Your password">
+                <button type="button" class="btn-toggle-pass" onclick="togglePass()"><span id="eye">👁️</span></button>
+            </div>
+        </div>
+
+        <button id="loginBtn" class="btn btn-primary btn-block" onclick="login()">
+            🔑 Sign In
+        </button>
+
+        <!-- Admin Login Trigger -->
+        <button class="btn-admin-trigger" onclick="openAdminModal()">
+            ⚙️ Admin Login
+        </button>
+
+        <div class="auth-divider">or</div>
+
+        <div class="auth-link">
+            Don't have an account? <a href="/slsmartfashion/sign-up.html">Create Account →</a>
+        </div>
+        <div class="auth-link" style="margin-top:10px">
+            Need to verify your email? <a href="/slsmartfashion/verify-account.html">Verify Account →</a>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════ ADMIN LOGIN MODAL ═══════════════════════════════ -->
+<div class="admin-modal-overlay" id="adminModalOverlay" onclick="overlayClick(event)">
+    <div class="admin-modal" id="adminModal">
+        <button class="admin-modal-close" onclick="closeAdminModal()" title="Close">✕</button>
+
+        <div class="admin-modal-head">
+            <span class="icon">⚙️</span>
+            <div class="admin-badge-pill">🔐 Admin Only</div>
+            <h2>Admin Login</h2>
+            <p>SL Smart Fashion — Admin Panel</p>
+        </div>
+
+        <div id="adminAlertBox" style="display:none"></div>
+
+        <div class="form-group">
+            <label class="form-label">Admin Email</label>
+            <div class="input-group">
+                <span class="input-icon">📧</span>
+                <input type="email" id="adminEmail" class="form-control"
+                       placeholder="admin@slsmartfashion.lk">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-group">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="adminPassword" class="form-control"
+                       placeholder="Admin password">
+                <button type="button" class="btn-toggle-pass" onclick="toggleAdminPass()">
+                    <span id="adminEye">👁️</span>
+                </button>
+            </div>
+        </div>
+
+        <button id="adminLoginBtn" class="btn btn-primary btn-block" onclick="adminLogin()">
+            🔑 Sign In as Admin
+        </button>
+    </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    /* ── User login ── */
+    function togglePass() {
+        const inp = document.getElementById('password');
+        const eye = document.getElementById('eye');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        eye.textContent = inp.type === 'password' ? '👁️' : '🙈';
+    }
+
+    function showAlert(msg, type = 'error') {
+        const el = document.getElementById('alertBox');
+        el.style.display = 'flex';
+        el.className = `alert alert-${type}`;
+        el.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span><span>${msg}</span>`;
+    }
+
+    async function login() {
+        const email    = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        if (!email || !password) { showAlert('Please fill in all fields!'); return; }
+
+        const btn = document.getElementById('loginBtn');
+        btn.disabled = true; btn.textContent = '⏳ Signing In...';
+
+        const data = await apiPost('/users/login', { email, password });
+        btn.disabled = false; btn.innerHTML = '🔑 Sign In';
+
+        if (data.status) {
+            showAlert('Login successful! Redirecting...', 'success');
+            const redirect = new URLSearchParams(window.location.search).get('redirect');
+            setTimeout(() => {
+                window.location.replace(redirect || CTX + '/index.html');
+            }, 800);
+        } else {
+            showAlert(data.message || 'Login failed!');
+        }
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            if (document.getElementById('adminModalOverlay').classList.contains('open')) {
+                adminLogin();
+            } else {
+                login();
+            }
+        }
+        if (e.key === 'Escape') closeAdminModal();
+    });
+
+    /* ── Admin modal ── */
+    function openAdminModal() {
+        document.getElementById('adminModalOverlay').classList.add('open');
+        setTimeout(() => document.getElementById('adminEmail').focus(), 80);
+    }
+
+    function closeAdminModal() {
+        document.getElementById('adminModalOverlay').classList.remove('open');
+        document.getElementById('adminAlertBox').style.display = 'none';
+        document.getElementById('adminEmail').value = '';
+        document.getElementById('adminPassword').value = '';
+        document.getElementById('adminLoginBtn').disabled = false;
+        document.getElementById('adminLoginBtn').innerHTML = '🔑 Sign In as Admin';
+    }
+
+    function overlayClick(e) {
+        if (e.target === document.getElementById('adminModalOverlay')) closeAdminModal();
+    }
+
+    function toggleAdminPass() {
+        const inp = document.getElementById('adminPassword');
+        const eye = document.getElementById('adminEye');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        eye.textContent = inp.type === 'password' ? '👁️' : '🙈';
+    }
+
+    function showAdminAlert(msg, type = 'error') {
+        const el = document.getElementById('adminAlertBox');
+        el.style.display = 'flex';
+        el.className = `alert alert-${type}`;
+        el.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span><span>${msg}</span>`;
+    }
+
+    async function adminLogin() {
+        const email    = document.getElementById('adminEmail').value.trim();
+        const password = document.getElementById('adminPassword').value;
+        if (!email || !password) { showAdminAlert('Please fill in all fields!'); return; }
+
+        const btn = document.getElementById('adminLoginBtn');
+        btn.disabled = true; btn.textContent = '⏳ Signing In...';
+
+        try {
+            const res = await fetch(API + '/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+
+            btn.disabled = false; btn.innerHTML = '🔑 Sign In as Admin';
+
+            if (data.status) {
+                showAdminAlert('Welcome, ' + data.adminName + '! Redirecting...', 'success');
+                setTimeout(() => window.location.replace(CTX + '/admin/dashboard.html'), 900);
+            } else {
+                showAdminAlert(data.message || 'Login failed!');
+            }
+        } catch (e) {
+            btn.disabled = false; btn.innerHTML = '🔑 Sign In as Admin';
+            showAdminAlert('Connection error. Please try again!');
+        }
+    }
+</script>
+</body>
+</html>

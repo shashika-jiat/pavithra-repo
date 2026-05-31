@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="header-placeholder"></div>
+
+<div style="background:var(--dark-blue);padding:30px 40px">
+    <h1 style="color:var(--white);font-size:28px;font-weight:800;margin-bottom:6px">👤 My Account</h1>
+    <p style="color:#aaa;font-size:14px">Manage your profile, orders, and settings</p>
+</div>
+
+<div style="max-width:1200px;margin:30px auto;padding:0 30px;display:grid;grid-template-columns:280px 1fr;gap:30px">
+
+    <!-- Sidebar -->
+    <div>
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">
+            <div style="background:linear-gradient(135deg,var(--dark-blue),var(--blue-light));padding:30px 20px;text-align:center">
+                <div style="position:relative;display:inline-block;margin-bottom:12px">
+                    <img id="profileImg" src="https://via.placeholder.com/80x80?text=👤" alt="Profile"
+                         style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--red)">
+                    <label for="imageInput" style="position:absolute;bottom:0;right:0;background:var(--red);color:white;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px" title="Change photo">📷</label>
+                    <input type="file" id="imageInput" accept="image/*,.webp,.gif,.bmp,.tiff" style="display:none" onchange="uploadProfileImage(this)">
+                </div>
+                <div id="profileName" style="color:var(--white);font-size:16px;font-weight:700">Loading...</div>
+                <div id="profileEmail" style="color:#aaa;font-size:12px;margin-top:4px"></div>
+            </div>
+            <nav style="padding:16px 0">
+                <a onclick="showTab('profile')" class="admin-nav-item active" id="tab-profile" style="cursor:pointer">👤 My Profile</a>
+                <a onclick="showTab('orders')" class="admin-nav-item" id="tab-orders" style="cursor:pointer">📦 My Orders</a>
+                <a onclick="showTab('password')" class="admin-nav-item" id="tab-password" style="cursor:pointer">🔒 Change Password</a>
+                <a id="adminPanelLink" href="" onclick="window.location.href=CTX+'/admin/dashboard.html';return false;" class="admin-nav-item" style="display:none;color:var(--dark-blue)">⚙️ Admin Panel</a>
+                <a onclick="logout()" class="admin-nav-item" style="color:var(--red);cursor:pointer">🚪 Logout</a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div id="tabContent">
+        <div style="text-align:center;padding:40px"><div class="spinner"></div></div>
+    </div>
+</div>
+
+<div id="footer-placeholder"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('');
+    let userData = null;
+
+    async function loadUser() {
+        const data = await apiGet('/users/profile');
+        if (!data.status) { window.location.href = CTX + '/sign-in.html'; return; }
+        userData = data.user;
+        document.getElementById('profileName').textContent = userData.firstName + ' ' + userData.lastName;
+        document.getElementById('profileEmail').textContent = userData.email;
+        if (userData.profileImage) document.getElementById('profileImg').src = userData.profileImage;
+        showTab('profile');
+        if (userData.isAdmin) {
+            const adminLink = document.getElementById('adminPanelLink');
+            if (adminLink) adminLink.style.display = 'flex';
+        }
+    }
+
+    function showTab(tab) {
+        document.querySelectorAll('.admin-nav-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tab)?.classList.add('active');
+        const el = document.getElementById('tabContent');
+        if (tab === 'profile') el.innerHTML = profileTab();
+        else if (tab === 'orders') loadOrders();
+        else if (tab === 'password') el.innerHTML = passwordTab();
+    }
+
+    function profileTab() {
+        return `
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);padding:28px">
+            <h3 style="font-size:20px;font-weight:700;color:var(--dark-blue);margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--gray-200)">👤 Profile Information</h3>
+            <div id="profileAlert" style="display:none"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    <input type="text" id="pfFirstName" class="form-control" value="${userData?.firstName || ''}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    <input type="text" id="pfLastName" class="form-control" value="${userData?.lastName || ''}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" class="form-control" value="${userData?.email || ''}" disabled style="opacity:0.6">
+                <small style="color:var(--gray-500);font-size:12px">Email cannot be changed</small>
+            </div>
+            <button class="btn btn-primary" onclick="updateProfile()">💾 Save Changes</button>
+        </div>`;
+    }
+
+    function passwordTab() {
+        return `
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);padding:28px">
+            <h3 style="font-size:20px;font-weight:700;color:var(--dark-blue);margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--gray-200)">🔒 Change Password</h3>
+            <p style="color:var(--gray-500);margin-bottom:20px;font-size:14px">Use the Forgot Password feature to set a new password.</p>
+            <a href="" onclick="window.location.href=CTX+'/forgot-password.html';return false;" class="btn btn-primary">📨 Send Reset Link to Email</a>
+        </div>`;
+    }
+
+    async function loadOrders() {
+        const el = document.getElementById('tabContent');
+        el.innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner"></div></div>';
+        const data = await apiGet('/profile/orders');
+        if (!data.status || !data.orders || data.orders.length === 0) {
+            el.innerHTML = `
+            <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);padding:28px;text-align:center">
+                <div style="font-size:60px;margin-bottom:16px">📦</div>
+                <h3>No Orders Yet</h3>
+                <p style="color:var(--gray-500);margin:10px 0 20px">You haven't placed any orders yet.</p>
+                <a href="" onclick="window.location.href=CTX+'/search.html';return false;" class="btn btn-primary">🛍️ Start Shopping</a>
+            </div>`;
+            return;
+        }
+        const statusBadge = s => {
+            const cls = s === 'APPROVED' ? 'badge-success' : s === 'PENDING' ? 'badge-warning' : s === 'REJECTED' ? 'badge-danger' : 'badge-info';
+            return `<span class="badge ${cls}">${s}</span>`;
+        };
+        el.innerHTML = `
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">
+            <div style="padding:24px 24px 0;border-bottom:2px solid var(--gray-200)">
+                <h3 style="font-size:20px;font-weight:700;color:var(--dark-blue);margin-bottom:16px">📦 My Orders (${data.orders.length})</h3>
+            </div>
+            <table class="data-table">
+                <thead><tr><th>Order ID</th><th>Items</th><th>Total</th><th>Delivery</th><th>Status</th><th>Date</th><th>Invoice</th></tr></thead>
+                <tbody>
+                ${data.orders.map(o => `
+                <tr>
+                    <td style="font-weight:700;color:var(--red)">${o.orderId || '#'+o.id}</td>
+                    <td>${o.itemCount} item(s)</td>
+                    <td style="font-weight:700">LKR ${parseFloat(o.total).toLocaleString()}</td>
+                    <td>${o.delivery}</td>
+                    <td>${statusBadge(o.status)}</td>
+                    <td style="color:var(--gray-500);font-size:13px">${o.createdAt ? o.createdAt.split('T')[0] : ''}</td>
+                    <td><a href="" onclick="window.location.href=CTX+'/invoice.html?orderId=${o.id}';return false;" class="btn btn-sm btn-dark">🧾 View</a></td>
+                </tr>`).join('')}
+                </tbody>
+            </table>
+        </div>`;
+    }
+
+    async function updateProfile() {
+        const firstName = document.getElementById('pfFirstName').value.trim();
+        const lastName = document.getElementById('pfLastName').value.trim();
+        const al = document.getElementById('profileAlert');
+
+        const res = await fetch(API + '/users/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ firstName, lastName })
+        }).then(r => r.json());
+
+        al.style.display = 'flex';
+        al.className = `alert alert-${res.status ? 'success' : 'error'}`;
+        al.innerHTML = `<span>${res.status ? '✅' : '❌'}</span><span>${res.message}</span>`;
+        if (res.status) { userData.firstName = firstName; userData.lastName = lastName; document.getElementById('profileName').textContent = firstName + ' ' + lastName; }
+    }
+
+    async function uploadProfileImage(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('image', file);
+        showToast('Uploading image...', 'info');
+        const res = await fetch(API + '/profile/upload-image', { method: 'POST', credentials: 'include', body: fd }).then(r => r.json());
+        if (res.status) { document.getElementById('profileImg').src = res.imageUrl; showToast('Profile image updated!', 'success'); }
+        else showToast(res.message || 'Upload failed!', 'error');
+    }
+
+    loadUser();
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Products - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="header-placeholder"></div>
+
+<!-- Page Header -->
+<div style="background:var(--dark-blue);padding:30px 40px">
+    <h1 style="color:var(--white);font-size:28px;font-weight:800;margin-bottom:6px">🛍️ Browse Products</h1>
+    <p style="color:#aaa;font-size:14px">Find your perfect fashion items from our collection</p>
+</div>
+
+<div style="display:grid;grid-template-columns:280px 1fr;gap:30px;padding:30px 40px;max-width:1400px;margin:0 auto">
+
+    <!-- FILTER SIDEBAR -->
+    <div>
+        <div class="filter-sidebar">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+                <h3 style="font-size:18px;font-weight:700;color:var(--dark-blue)">🔍 Filters</h3>
+                <button onclick="resetFilters()" style="background:none;border:none;color:var(--red);font-size:13px;font-weight:600;cursor:pointer">Reset All</button>
+            </div>
+
+            <!-- Keyword -->
+            <div class="filter-group">
+                <h4>🔤 Keyword</h4>
+                <div style="position:relative">
+                    <input type="text" id="kwInput" class="form-control" placeholder="Search..." style="padding-right:40px">
+                    <button onclick="applyFilters()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px">🔍</button>
+                </div>
+            </div>
+
+            <!-- Category -->
+            <div class="filter-group">
+                <h4>🏷️ Category</h4>
+                <div id="categoryFilters"></div>
+            </div>
+
+            <!-- Size -->
+            <div class="filter-group">
+                <h4>📏 Size</h4>
+                <div id="sizeFilters"></div>
+            </div>
+
+            <!-- Color -->
+            <div class="filter-group">
+                <h4>🎨 Color</h4>
+                <div id="colorFilters"></div>
+            </div>
+
+            <!-- Price Range -->
+            <div class="filter-group">
+                <h4>💰 Price Range (LKR)</h4>
+                <div class="price-range-group">
+                    <input type="number" id="minPrice" class="price-range-input" placeholder="Min">
+                    <span style="color:var(--gray-500)">—</span>
+                    <input type="number" id="maxPrice" class="price-range-input" placeholder="Max">
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" onclick="applyFilters()">
+                🔍 Apply Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- PRODUCTS AREA -->
+    <div>
+        <!-- Toolbar -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+            <div id="resultCount" style="color:var(--gray-500);font-size:14px">Loading...</div>
+            <div style="display:flex;align-items:center;gap:10px">
+                <label style="font-size:13px;color:var(--gray-500);font-weight:600">Sort:</label>
+                <select id="sortSelect" class="form-control form-select" style="width:auto;padding:8px 14px;font-size:13px" onchange="applyFilters()">
+                    <option value="newest">Newest First</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="name_asc">Name: A to Z</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="productsGrid" class="products-grid">
+            <div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner"></div></div>
+        </div>
+        <div id="pagination" class="pagination"></div>
+    </div>
+</div>
+
+<div id="footer-placeholder"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('search');
+    let filterData = {};
+    let currentPage = 0;
+
+    // Read URL params
+    const params = new URLSearchParams(window.location.search);
+    const urlQ = params.get('q') || '';
+    const urlCat = params.get('cat') || '';
+
+    async function loadFilterData() {
+        const data = await apiGet('/products/filter-data');
+        filterData = data;
+
+        // Categories
+        const catDiv = document.getElementById('categoryFilters');
+        (data.categories || []).forEach(c => {
+            catDiv.innerHTML += `
+            <div class="filter-option">
+                <input type="radio" name="cat" id="cat${c.id}" value="${c.id}" onchange="applyFilters()">
+                <label for="cat${c.id}">${c.name}</label>
+            </div>`;
+        });
+        // Pre-select from URL
+        if (urlCat) {
+            const found = (data.categories || []).find(c => c.name === urlCat);
+            if (found) { const el = document.getElementById('cat' + found.id); if(el) el.checked = true; }
+        }
+
+        // Sizes
+        const sizeDiv = document.getElementById('sizeFilters');
+        (data.sizes || []).forEach(s => {
+            sizeDiv.innerHTML += `
+            <div class="filter-option">
+                <input type="radio" name="size" id="size${s.id}" value="${s.id}" onchange="applyFilters()">
+                <label for="size${s.id}">${s.value}</label>
+            </div>`;
+        });
+
+        // Colors
+        const colorDiv = document.getElementById('colorFilters');
+        (data.colors || []).forEach(c => {
+            colorDiv.innerHTML += `
+            <div class="filter-option">
+                <input type="radio" name="color" id="color${c.id}" value="${c.id}" onchange="applyFilters()">
+                <label for="color${c.id}">${c.value}</label>
+            </div>`;
+        });
+
+        if (data.minPrice != null) document.getElementById('minPrice').placeholder = 'Min ' + data.minPrice;
+        if (data.maxPrice != null) document.getElementById('maxPrice').placeholder = 'Max ' + data.maxPrice;
+    }
+
+    async function applyFilters(page = 0) {
+        currentPage = page;
+        document.getElementById('productsGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner"></div></div>';
+        document.getElementById('resultCount').textContent = 'Searching...';
+
+        const keyword = document.getElementById('kwInput').value.trim();
+        const catEl = document.querySelector('input[name=cat]:checked');
+        const sizeEl = document.querySelector('input[name=size]:checked');
+        const colorEl = document.querySelector('input[name=color]:checked');
+        const minP = document.getElementById('minPrice').value;
+        const maxP = document.getElementById('maxPrice').value;
+        const sort = document.getElementById('sortSelect').value;
+
+        const req = { sort, page };
+        if (keyword) req.keyword = keyword;
+        if (catEl) req.categoryId = parseInt(catEl.value);
+        if (sizeEl) req.sizeId = parseInt(sizeEl.value);
+        if (colorEl) req.colorId = parseInt(colorEl.value);
+        if (minP && maxP) { req.minPrice = parseFloat(minP); req.maxPrice = parseFloat(maxP); }
+
+        const data = await fetch('/slsmartfashion/api/products/advanced-search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(req)
+        }).then(r => r.json());
+
+        const grid = document.getElementById('productsGrid');
+        if (data.products && data.products.length > 0) {
+            grid.innerHTML = data.products.map(p => productCard(p)).join('');
+            document.getElementById('resultCount').textContent = `Showing ${data.products.length} of ${data.total} products`;
+        } else {
+            grid.innerHTML = `
+            <div style="grid-column:1/-1;text-align:center;padding:60px">
+                <div style="font-size:60px;margin-bottom:16px">🔍</div>
+                <h3 style="color:var(--dark-blue);margin-bottom:8px">No Products Found</h3>
+                <p style="color:var(--gray-500)">Try adjusting your filters or search keywords</p>
+                <button class="btn btn-primary" style="margin-top:20px" onclick="resetFilters()">Clear Filters</button>
+            </div>`;
+            document.getElementById('resultCount').textContent = '0 products found';
+        }
+
+        // Pagination
+        renderPagination(data.total || 0, page, data.pageSize || 9, req);
+    }
+
+    function renderPagination(total, current, size, req) {
+        const pages = Math.ceil(total / size);
+        const pag = document.getElementById('pagination');
+        if (pages <= 1) { pag.innerHTML = ''; return; }
+        let html = `<button class="page-btn" onclick="applyFilters(${current-1})" ${current===0?'disabled':''}>◀</button>`;
+        for (let i = 0; i < pages; i++) {
+            html += `<button class="page-btn ${i===current?'active':''}" onclick="applyFilters(${i})">${i+1}</button>`;
+        }
+        html += `<button class="page-btn" onclick="applyFilters(${current+1})" ${current>=pages-1?'disabled':''}>▶</button>`;
+        pag.innerHTML = html;
+    }
+
+    function resetFilters() {
+        document.querySelectorAll('input[type=radio]').forEach(r => r.checked = false);
+        document.getElementById('kwInput').value = '';
+        document.getElementById('minPrice').value = '';
+        document.getElementById('maxPrice').value = '';
+        document.getElementById('sortSelect').value = 'newest';
+        applyFilters();
+    }
+
+    // Init
+    if (urlQ) document.getElementById('kwInput').value = urlQ;
+    loadFilterData().then(() => applyFilters());
+</script>
+</body>
+</html>

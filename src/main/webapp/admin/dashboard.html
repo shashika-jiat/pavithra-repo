@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-header">
+            <div style="font-size:32px;margin-bottom:8px">👗</div>
+            <h2>SL Smart Fashion</h2>
+            <p>Admin Panel</p>
+        </div>
+        <nav class="admin-nav">
+            <a href="" onclick="window.location.href=CTX+'/admin/dashboard.html';return false;" class="admin-nav-item active">
+                <i>📊</i> Dashboard
+            </a>
+            <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="admin-nav-item">
+                <i>👕</i> Products
+            </a>
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="admin-nav-item">
+                <i>➕</i> Add Product
+            </a>
+            <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" class="admin-nav-item">
+                <i>📦</i> Orders
+            </a>
+            <a href="" onclick="window.location.href=CTX+'/admin/users.html';return false;" class="admin-nav-item">
+                <i>👥</i> Users
+            </a>
+            <a href="" onclick="window.location.href=CTX+'/index.html';return false;" class="admin-nav-item">
+                <i>🏠</i> View Store
+            </a>
+            <a onclick="adminLogout()" class="admin-nav-item" style="color:#ff6b6b;cursor:pointer;margin-top:auto">
+                <i>🚪</i> Logout
+            </a>
+        </nav>
+    </aside>
+
+    <!-- CONTENT -->
+    <main class="admin-content">
+        <div class="admin-header">
+            <h1>📊 Dashboard</h1>
+            <div style="color:var(--gray-500);font-size:13px">Welcome back, Admin! 👋</div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon blue">👥</div>
+                <div class="stat-info">
+                    <div class="value" id="totalUsers">—</div>
+                    <div class="label">Total Users</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red">👕</div>
+                <div class="stat-info">
+                    <div class="value" id="totalProducts">—</div>
+                    <div class="label">Total Products</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">📦</div>
+                <div class="stat-info">
+                    <div class="value" id="totalOrders">—</div>
+                    <div class="label">Total Orders</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">💰</div>
+                <div class="stat-info">
+                    <div class="value" id="totalRevenue">—</div>
+                    <div class="label">Total Revenue (LKR)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:30px">
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="btn btn-primary">➕ Add New Product</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" class="btn btn-dark">📦 View All Orders</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="btn btn-dark">👕 Manage Products</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/users.html';return false;" class="btn btn-dark">👥 Manage Users</a>
+        </div>
+
+        <!-- Recent Orders Preview -->
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">
+            <div style="padding:20px 24px;border-bottom:2px solid var(--gray-200);display:flex;justify-content:space-between;align-items:center">
+                <h3 style="font-size:17px;font-weight:700;color:var(--dark-blue)">📦 Recent Orders</h3>
+                <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" style="color:var(--red);font-size:13px;font-weight:600;text-decoration:none">View All →</a>
+            </div>
+            <div id="recentOrders" style="padding:20px;text-align:center">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+    async function loadDashboard() {
+        const data = await apiGet('/admin/dashboard');
+        if (!data.status) { window.location.href = CTX + '/sign-in.html'; return; }
+        document.getElementById('totalUsers').textContent = data.totalUsers;
+        document.getElementById('totalProducts').textContent = data.totalProducts;
+        document.getElementById('totalOrders').textContent = data.totalOrders;
+        document.getElementById('totalRevenue').textContent = 'LKR ' + parseFloat(data.totalRevenue || 0).toLocaleString();
+        loadRecentOrders();
+    }
+
+    async function loadRecentOrders() {
+        const data = await apiGet('/admin/orders');
+        const el = document.getElementById('recentOrders');
+        if (!data.status || !data.orders || data.orders.length === 0) {
+            el.innerHTML = '<p style="color:var(--gray-500)">No orders yet.</p>'; return;
+        }
+        const recent = data.orders.slice(0, 5);
+        const statusBadge = s => {
+            const cls = s==='APPROVED'?'badge-success':s==='PENDING'?'badge-warning':'badge-danger';
+            return `<span class="badge ${cls}">${s}</span>`;
+        };
+        el.innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+            ${recent.map(o => `
+            <tr onclick="window.location.href='/slsmartfashion/invoice.html?orderId=${o.id}'" style="cursor:pointer">
+                <td style="font-weight:700;color:var(--red)">${o.orderId || '#'+o.id}</td>
+                <td>${o.userName}<br><small style="color:var(--gray-500)">${o.userEmail}</small></td>
+                <td style="font-weight:700">LKR ${parseFloat(o.total).toLocaleString()}</td>
+                <td>${statusBadge(o.status)}</td>
+                <td style="color:var(--gray-500);font-size:12px">${o.createdAt ? o.createdAt.split('T')[0] : ''}</td>
+            </tr>`).join('')}
+            </tbody>
+        </table>`;
+    }
+
+    async function adminLogout() {
+        await apiGet('/auth/logout');
+        window.location.replace(CTX + '/sign-in.html');
+    }
+
+    loadDashboard();
+</script>
+</body>
+</html>

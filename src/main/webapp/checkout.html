@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="header-placeholder"></div>
+
+<div style="background:var(--dark-blue);padding:30px 40px">
+    <h1 style="color:var(--white);font-size:28px;font-weight:800;margin-bottom:6px">💳 Checkout</h1>
+    <p style="color:#aaa;font-size:14px">Complete your order securely</p>
+</div>
+
+<div id="alertBox" style="max-width:1200px;margin:20px auto 0;padding:0 30px;display:none"></div>
+
+<div style="max-width:1200px;margin:24px auto;padding:0 30px" id="checkoutContainer">
+    <div style="text-align:center;padding:40px"><div class="spinner"></div><p style="margin-top:12px;color:var(--gray-500)">Loading checkout...</p></div>
+</div>
+
+<!-- PayHere hidden form -->
+<form id="payhereForm" method="post" action="https://sandbox.payhere.lk/pay/checkout" style="display:none">
+    <input type="hidden" name="merchant_id" id="ph_merchant_id">
+    <input type="hidden" name="return_url" id="ph_return_url">
+    <input type="hidden" name="cancel_url" id="ph_cancel_url">
+    <input type="hidden" name="notify_url" id="ph_notify_url">
+    <input type="hidden" name="order_id" id="ph_order_id">
+    <input type="hidden" name="items" id="ph_items">
+    <input type="hidden" name="amount" id="ph_amount">
+    <input type="hidden" name="currency" id="ph_currency">
+    <input type="hidden" name="hash" id="ph_hash">
+    <input type="hidden" name="first_name" id="ph_first_name">
+    <input type="hidden" name="last_name" id="ph_last_name">
+    <input type="hidden" name="email" id="ph_email">
+    <input type="hidden" name="phone" id="ph_phone">
+    <input type="hidden" name="address" id="ph_address">
+    <input type="hidden" name="city" id="ph_city">
+    <input type="hidden" name="country" id="ph_country">
+</form>
+
+<div id="footer-placeholder"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('');
+    let checkoutData = null;
+
+    function showAlert(msg, type = 'error') {
+        const el = document.getElementById('alertBox');
+        el.style.display = 'flex';
+        el.className = `alert alert-${type}`;
+        el.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span><span>${msg}</span>`;
+    }
+
+    async function loadCheckout() {
+        const data = await apiGet('/checkout/load');
+        if (!data.status) {
+            showAlert(data.message || 'Failed to load checkout data!');
+            document.getElementById('checkoutContainer').innerHTML = `
+            <div style="text-align:center;padding:60px;background:white;border-radius:12px;box-shadow:var(--shadow)">
+                <div style="font-size:60px;margin-bottom:16px">⚠️</div>
+                <h3>Unable to load checkout</h3>
+                <p style="color:var(--gray-500);margin:10px 0 20px">${data.message || 'Please add items to cart first.'}</p>
+                <a href="/slsmartfashion/cart.html" class="btn btn-primary">← Back to Cart</a>
+            </div>`;
+            return;
+        }
+        checkoutData = data.checkoutData;
+        if (!checkoutData.cartList || checkoutData.cartList.length === 0) {
+            document.getElementById('checkoutContainer').innerHTML = `
+            <div style="text-align:center;padding:60px;background:white;border-radius:12px;box-shadow:var(--shadow)">
+                <div style="font-size:60px;margin-bottom:16px">🛒</div>
+                <h3>Your cart is empty!</h3>
+                <a href="/slsmartfashion/search.html" class="btn btn-primary" style="margin-top:20px">🛍️ Continue Shopping</a>
+            </div>`;
+            return;
+        }
+        renderCheckout(checkoutData);
+    }
+
+    function renderCheckout(d) {
+        const subtotal = (d.cartList || []).reduce((s, i) => s + parseFloat(i.finalPrice || i.price) * i.qty, 0);
+        const addr = d.userAddress;
+        const cities = (d.cityList || []).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        const deliveryTypes = (d.deliveryTypes || []).map(dt => `
+            <div class="filter-option" style="padding:12px;border:2px solid var(--gray-200);border-radius:8px;margin-bottom:10px;cursor:pointer" id="dtCard${dt.id}" onclick="selectDelivery(${dt.id})">
+                <input type="radio" name="deliveryType" id="dt${dt.id}" value="${dt.id}">
+                <label for="dt${dt.id}" style="cursor:pointer;flex:1">
+                    <span style="font-weight:600;color:var(--dark-blue)">${dt.name}</span>
+                    <span style="float:right;color:var(--red);font-weight:700">LKR ${parseFloat(dt.price).toLocaleString()}</span>
+                </label>
+            </div>`).join('');
+
+        document.getElementById('checkoutContainer').innerHTML = `
+        <div class="checkout-grid">
+            <div>
+                <!-- Address Section -->
+                <div class="checkout-card">
+                    <h3>📍 Delivery Address</h3>
+                    ${addr ? `
+                    <div style="background:var(--gray-100);border-radius:8px;padding:16px;margin-bottom:16px;border-left:4px solid var(--red)">
+                        <p style="font-weight:700;color:var(--dark-blue)">${addr.user ? addr.user.firstName + ' ' + addr.user.lastName : ''}</p>
+                        <p style="color:var(--gray-500);font-size:14px">${addr.lineOne}${addr.lineTwo ? ', '+addr.lineTwo : ''}</p>
+                        <p style="color:var(--gray-500);font-size:14px">${addr.city ? addr.city.name : ''} ${addr.postalCode || ''}</p>
+                        <p style="color:var(--gray-500);font-size:14px">📞 ${addr.mobile || ''}</p>
+                    </div>
+                    <div class="filter-option">
+                        <input type="checkbox" id="useCurrentAddr" checked onchange="toggleAddressForm()">
+                        <label for="useCurrentAddr" style="font-weight:600">Use this address</label>
+                    </div>
+                    ` : ''}
+                    <div id="addressForm" style="${addr ? 'display:none' : ''}">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px">
+                            <div class="form-group mb-0">
+                                <label class="form-label">First Name</label>
+                                <input type="text" id="firstName" class="form-control" placeholder="First name">
+                            </div>
+                            <div class="form-group mb-0">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" id="lastName" class="form-control" placeholder="Last name">
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Address Line 1</label>
+                            <input type="text" id="lineOne" class="form-control" placeholder="Street address">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Address Line 2 (Optional)</label>
+                            <input type="text" id="lineTwo" class="form-control" placeholder="Apartment, suite, etc.">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+                            <div class="form-group mb-0">
+                                <label class="form-label">City</label>
+                                <select id="citySelect" class="form-control form-select"><option value="0">-- Select City --</option>${cities}</select>
+                            </div>
+                            <div class="form-group mb-0">
+                                <label class="form-label">Postal Code</label>
+                                <input type="text" id="postalCode" class="form-control" placeholder="00000">
+                            </div>
+                            <div class="form-group mb-0">
+                                <label class="form-label">Mobile</label>
+                                <input type="text" id="mobile" class="form-control" placeholder="07XXXXXXXX">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delivery Type -->
+                <div class="checkout-card">
+                    <h3>🚚 Delivery Method</h3>
+                    ${deliveryTypes || '<p style="color:var(--gray-500)">No delivery options available</p>'}
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div>
+                <div class="checkout-card" style="position:sticky;top:100px">
+                    <h3>📋 Order Summary</h3>
+                    ${(d.cartList || []).map(i => `
+                    <div class="order-summary-item">
+                        <div style="display:flex;align-items:center;gap:10px">
+                            <img src="${i.images && i.images.length>0?i.images[0]:'https://via.placeholder.com/50'}"
+                                 style="width:44px;height:44px;border-radius:6px;object-fit:cover"
+                                 onerror="this.src='https://via.placeholder.com/44'">
+                            <div>
+                                <div style="font-size:13px;font-weight:600;color:var(--dark-blue)">${i.productName}</div>
+                                <div style="font-size:11px;color:var(--gray-500)">Qty: ${i.qty}</div>
+                            </div>
+                        </div>
+                        <span style="font-weight:700">LKR ${(parseFloat(i.finalPrice||i.price)*i.qty).toLocaleString()}</span>
+                    </div>`).join('')}
+                    <div class="order-summary-item">
+                        <span>Subtotal</span>
+                        <span>LKR ${subtotal.toLocaleString()}</span>
+                    </div>
+                    <div class="order-summary-item">
+                        <span>Delivery</span>
+                        <span id="deliveryCost" style="color:var(--gray-500)">Select method</span>
+                    </div>
+                    <div class="order-summary-total">
+                        <span>Total</span>
+                        <span id="grandTotal" style="color:var(--red)">LKR ${subtotal.toLocaleString()}</span>
+                    </div>
+                    <button id="payBtn" class="btn btn-primary btn-block" style="margin-top:20px;font-size:16px;padding:15px" onclick="processCheckout()">
+                        🔒 Pay with PayHere
+                    </button>
+                    <p style="text-align:center;font-size:12px;color:var(--gray-500);margin-top:12px">
+                        Your payment is secured by <strong>PayHere</strong>
+                    </p>
+                </div>
+            </div>
+        </div>`;
+
+        // Auto-select first delivery
+        if (d.deliveryTypes && d.deliveryTypes.length > 0) {
+            selectDelivery(d.deliveryTypes[0].id);
+            document.getElementById('dt' + d.deliveryTypes[0].id).checked = true;
+        }
+    }
+
+    function selectDelivery(id) {
+        document.querySelectorAll('[id^="dtCard"]').forEach(c => c.style.borderColor = 'var(--gray-200)');
+        const card = document.getElementById('dtCard' + id);
+        if (card) card.style.borderColor = 'var(--red)';
+        document.getElementById('dt' + id).checked = true;
+
+        // Update total
+        const dt = (checkoutData.deliveryTypes || []).find(d => d.id === id);
+        const subtotal = (checkoutData.cartList || []).reduce((s, i) => s + parseFloat(i.finalPrice||i.price)*i.qty, 0);
+        if (dt) {
+            document.getElementById('deliveryCost').textContent = 'LKR ' + parseFloat(dt.price).toLocaleString();
+            document.getElementById('deliveryCost').style.color = 'var(--dark-blue)';
+            document.getElementById('grandTotal').textContent = 'LKR ' + (subtotal + dt.price).toLocaleString();
+        }
+    }
+
+    function toggleAddressForm() {
+        const chk = document.getElementById('useCurrentAddr');
+        document.getElementById('addressForm').style.display = chk.checked ? 'none' : 'block';
+    }
+
+    async function processCheckout() {
+        const useCurrentAddr = document.getElementById('useCurrentAddr')?.checked ?? false;
+        const btn = document.getElementById('payBtn');
+        btn.disabled = true; btn.textContent = '⏳ Processing...';
+
+        const dto = { currentAddress: useCurrentAddr };
+        if (!useCurrentAddr) {
+            dto.firstName = document.getElementById('firstName')?.value || '';
+            dto.lastName = document.getElementById('lastName')?.value || '';
+            dto.lineOne = document.getElementById('lineOne')?.value || '';
+            dto.lineTwo = document.getElementById('lineTwo')?.value || '';
+            dto.citySelect = document.getElementById('citySelect')?.value || '0';
+            dto.postalCode = document.getElementById('postalCode')?.value || '';
+            dto.mobile = document.getElementById('mobile')?.value || '';
+        }
+
+        const data = await apiPost('/checkout/process', dto);
+        btn.disabled = false; btn.innerHTML = '🔒 Pay with PayHere';
+
+        if (data.status && data.PayHere) {
+            const ph = data.PayHere;
+            document.getElementById('ph_merchant_id').value = ph.merchantId || '';
+            document.getElementById('ph_return_url').value = ph.returnURL || '';
+            document.getElementById('ph_cancel_url').value = ph.cancelURL || '';
+            document.getElementById('ph_notify_url').value = ph.notifyURL || '';
+            document.getElementById('ph_order_id').value = ph.orderId || '';
+            document.getElementById('ph_items').value = ph.items || '';
+            document.getElementById('ph_amount').value = ph.amount || '';
+            document.getElementById('ph_currency').value = ph.currency || 'LKR';
+            document.getElementById('ph_hash').value = ph.hash || '';
+            document.getElementById('ph_first_name').value = ph.firstName || '';
+            document.getElementById('ph_last_name').value = ph.lastName || '';
+            document.getElementById('ph_email').value = ph.email || '';
+            document.getElementById('ph_phone').value = ph.phone || '';
+            document.getElementById('ph_address').value = ph.address || '';
+            document.getElementById('ph_city').value = ph.city || '';
+            document.getElementById('ph_country').value = ph.country || 'Sri Lanka';
+            document.getElementById('payhereForm').submit();
+        } else {
+            showAlert(data.message || 'Checkout failed! Please try again.');
+        }
+    }
+
+    loadCheckout();
+</script>
+</body>
+</html>

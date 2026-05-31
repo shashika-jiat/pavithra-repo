@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQLDialect</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/sl_smart_fashion?useSSL=false&amp;allowPublicKeyRetrieval=true</property>
+        <property name="hibernate.connection.username">root</property>
+        <property name="hibernate.connection.password">00000000</property>
+        <property name="hibernate.hbm2ddl.auto">update</property>
+        <property name="hibernate.show_sql">true</property>
+
+        <mapping class="lk.jiat.slsmartfashion.entity.Admin"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Status"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.User"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Category"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Size"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Color"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Product"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.City"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.DeliveryType"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Address"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Cart"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.Order"/>
+        <mapping class="lk.jiat.slsmartfashion.entity.OrderItem"/>
+    </session-factory>
+</hibernate-configuration>

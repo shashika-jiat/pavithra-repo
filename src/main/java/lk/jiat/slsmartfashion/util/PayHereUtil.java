@@ -1,0 +1,49 @@
+package lk.jiat.slsmartfashion.util;
+
+import jakarta.ws.rs.core.MultivaluedMap;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
+
+public class PayHereUtil {
+    public static String getMerchantId() {
+        return Env.get("payhere.merchant.id");
+    }
+
+    public static String getMerchantSecret() {
+        return Env.get("payhere.merchant.secret");
+    }
+
+    public static String generateHash(String orderId, double amount, String currency) {
+        String formattedAmount = String.format(Locale.US, "%.2f", amount);
+        String secretHash = md5(getMerchantSecret()).toUpperCase();
+        String raw = getMerchantId() + orderId + formattedAmount + currency + secretHash;
+        return md5(raw).toUpperCase();
+    }
+
+    public static boolean validateNotify(MultivaluedMap<String, String> form) {
+        String merchantId = form.getFirst("merchant_id");
+        String orderId    = form.getFirst("order_id");
+        String amount     = form.getFirst("payhere_amount");
+        String currency   = form.getFirst("payhere_currency");
+        String statusCode = form.getFirst("status_code");
+        String received   = form.getFirst("md5sig");
+
+        String local = md5(merchantId + orderId + amount + currency + statusCode
+                + md5(getMerchantSecret()).toUpperCase()).toUpperCase();
+        return local.equals(received);
+    }
+
+    private static String md5(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("MD5 error", e);
+        }
+    }
+}

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+    <display-name>SL Smart Fashion</display-name>
+
+    <listener>
+        <listener-class>lk.jiat.slsmartfashion.listener.ContextPathListener</listener-class>
+    </listener>
+
+    <!-- Jersey Servlet -->
+    <servlet>
+        <servlet-name>jersey</servlet-name>
+        <servlet-class>org.glassfish.jersey.servlet.ServletContainer</servlet-class>
+        <init-param>
+            <param-name>jakarta.ws.rs.Application</param-name>
+            <param-value>lk.jiat.slsmartfashion.config.AppConfig</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>jersey</servlet-name>
+        <url-pattern>/api/*</url-pattern>
+    </servlet-mapping>
+
+    <!-- Auth filter: redirect logged-in users away from auth pages -->
+    <filter>
+        <filter-name>AuthAccessFilter</filter-name>
+        <filter-class>lk.jiat.slsmartfashion.middleware.AuthAccessFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AuthAccessFilter</filter-name>
+        <url-pattern>/sign-in.html</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>AuthAccessFilter</filter-name>
+        <url-pattern>/sign-up.html</url-pattern>
+    </filter-mapping>
+
+    <!-- Access control filter: protect checkout, my-account -->
+    <filter>
+        <filter-name>AccessControlFilter</filter-name>
+        <filter-class>lk.jiat.slsmartfashion.middleware.AccessControlFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AccessControlFilter</filter-name>
+        <url-pattern>/checkout.html</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>AccessControlFilter</filter-name>
+        <url-pattern>/my-account.html</url-pattern>
+    </filter-mapping>
+
+    <!-- Admin filter: protect admin pages -->
+    <filter>
+        <filter-name>AdminAccessFilter</filter-name>
+        <filter-class>lk.jiat.slsmartfashion.middleware.AdminAccessFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AdminAccessFilter</filter-name>
+        <url-pattern>/admin/*</url-pattern>
+    </filter-mapping>
+
+    <welcome-file-list>
+        <welcome-file>index.html</welcome-file>
+    </welcome-file-list>
+
+    <session-config>
+        <session-timeout>60</session-timeout>
+    </session-config>
+</web-app>

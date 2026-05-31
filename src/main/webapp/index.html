@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SL Smart Fashion - Sri Lanka's Premier Fashion Store</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="header-placeholder"></div>
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">🔥 New Season Collection</div>
+        <h1>Dress to <span>Impress</span><br>Shop the Latest Trends</h1>
+        <p>Discover Sri Lanka's finest fashion. From everyday essentials to statement pieces — all at unbeatable prices.</p>
+        <div class="hero-btns">
+            <a href="/slsmartfashion/search.html" class="btn btn-primary">🛍️ Shop Now</a>
+            <a href="/slsmartfashion/search.html?cat=Women" class="btn btn-outline">👗 New Arrivals</a>
+        </div>
+    </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="section section-alt">
+    <div class="section-header">
+        <div class="label">Browse by Category</div>
+        <h2>Shop by Collection</h2>
+        <p>Find what you're looking for across our curated categories</p>
+    </div>
+    <div class="categories-grid">
+        <a href="/slsmartfashion/search.html?cat=Men" class="category-card">
+            <div class="category-icon">👔</div>
+            <h3>Men</h3>
+            <p>Shirts, Pants & More</p>
+        </a>
+        <a href="/slsmartfashion/search.html?cat=Women" class="category-card">
+            <div class="category-icon">👗</div>
+            <h3>Women</h3>
+            <p>Dresses, Tops & More</p>
+        </a>
+        <a href="/slsmartfashion/search.html?cat=Kids" class="category-card">
+            <div class="category-icon">🧒</div>
+            <h3>Kids</h3>
+            <p>Cute & Comfortable</p>
+        </a>
+        <a href="/slsmartfashion/search.html?cat=Accessories" class="category-card">
+            <div class="category-icon">👜</div>
+            <h3>Accessories</h3>
+            <p>Bags, Belts & More</p>
+        </a>
+    </div>
+</section>
+
+<!-- NEW ARRIVALS -->
+<section class="section">
+    <div class="section-header">
+        <div class="label">Just Arrived</div>
+        <h2>New Arrivals</h2>
+        <p>Fresh styles added every week — be the first to wear them</p>
+    </div>
+    <div id="newArrivalsGrid" class="products-grid">
+        <div class="spinner"></div>
+    </div>
+</section>
+
+<!-- ALL PRODUCTS -->
+<section class="section section-alt">
+    <div class="section-header">
+        <div class="label">Our Collection</div>
+        <h2>All Products</h2>
+        <p>Explore our complete range of fashion for everyone</p>
+    </div>
+    <div id="productsGrid" class="products-grid">
+        <div class="spinner"></div>
+    </div>
+    <div id="pagination" class="pagination" style="margin-top:40px;"></div>
+</section>
+
+<!-- WHY CHOOSE US -->
+<section class="section" style="background:var(--dark-blue);color:var(--white)">
+    <div class="section-header">
+        <div class="label" style="color:var(--red)">Why Us</div>
+        <h2 style="color:var(--white)">Why Shop at SL Smart Fashion?</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:30px;text-align:center">
+        <div style="padding:30px 20px">
+            <div style="font-size:44px;margin-bottom:16px">🚚</div>
+            <h3 style="color:var(--red);margin-bottom:10px">Fast Delivery</h3>
+            <p style="color:#aaa;font-size:14px">Island-wide delivery in 1-3 business days. Free delivery over LKR 5,000.</p>
+        </div>
+        <div style="padding:30px 20px">
+            <div style="font-size:44px;margin-bottom:16px">✅</div>
+            <h3 style="color:var(--red);margin-bottom:10px">Quality Assured</h3>
+            <p style="color:#aaa;font-size:14px">All products are handpicked and quality-checked before dispatch.</p>
+        </div>
+        <div style="padding:30px 20px">
+            <div style="font-size:44px;margin-bottom:16px">🔒</div>
+            <h3 style="color:var(--red);margin-bottom:10px">Secure Payments</h3>
+            <p style="color:#aaa;font-size:14px">Pay safely with PayHere — Sri Lanka's leading payment gateway.</p>
+        </div>
+        <div style="padding:30px 20px">
+            <div style="font-size:44px;margin-bottom:16px">🔄</div>
+            <h3 style="color:var(--red);margin-bottom:10px">Easy Returns</h3>
+            <p style="color:#aaa;font-size:14px">Not happy? Return within 7 days. No questions asked.</p>
+        </div>
+    </div>
+</section>
+
+<div id="footer-placeholder"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('home');
+    let currentPage = 0;
+    const pageSize = 9;
+
+    async function loadNewArrivals() {
+        const data = await apiGet('/products/new-arrivals');
+        const grid = document.getElementById('newArrivalsGrid');
+        if (data.newArrivals && data.newArrivals.length > 0) {
+            grid.innerHTML = data.newArrivals.map(p => productCard(p)).join('');
+        } else {
+            grid.innerHTML = '<p style="text-align:center;color:var(--gray-500);grid-column:1/-1;padding:40px">No products yet. Check back soon!</p>';
+        }
+    }
+
+    async function loadProducts(page = 0) {
+        const data = await apiGet(`/products?page=${page}`);
+        const grid = document.getElementById('productsGrid');
+        if (data.products && data.products.length > 0) {
+            grid.innerHTML = data.products.map(p => productCard(p)).join('');
+            renderPagination(data.total, page, data.pageSize || pageSize);
+        } else {
+            grid.innerHTML = '<p style="text-align:center;color:var(--gray-500);grid-column:1/-1;padding:40px">No products found.</p>';
+        }
+    }
+
+    function renderPagination(total, current, size) {
+        const pages = Math.ceil(total / size);
+        if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+        let html = '';
+        html += `<button class="page-btn" onclick="goPage(${current-1})" ${current===0?'disabled':''}>◀</button>`;
+        for (let i = 0; i < pages; i++) {
+            html += `<button class="page-btn ${i===current?'active':''}" onclick="goPage(${i})">${i+1}</button>`;
+        }
+        html += `<button class="page-btn" onclick="goPage(${current+1})" ${current>=pages-1?'disabled':''}>▶</button>`;
+        document.getElementById('pagination').innerHTML = html;
+    }
+
+    function goPage(p) {
+        currentPage = p;
+        document.getElementById('productsGrid').innerHTML = '<div class="spinner"></div>';
+        loadProducts(p);
+        window.scrollTo({top: document.getElementById('productsGrid').getBoundingClientRect().top + window.scrollY - 120, behavior:'smooth'});
+    }
+
+    loadNewArrivals();
+    loadProducts();
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Orders - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-header">
+            <div style="font-size:32px;margin-bottom:8px">👗</div>
+            <h2>SL Smart Fashion</h2>
+            <p>Admin Panel</p>
+        </div>
+        <nav class="admin-nav">
+            <a href="" onclick="window.location.href=CTX+'/admin/dashboard.html';return false;" class="admin-nav-item"><i>📊</i> Dashboard</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/products.html';return false;" class="admin-nav-item"><i>👕</i> Products</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/add-product.html';return false;" class="admin-nav-item"><i>➕</i> Add Product</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/orders.html';return false;" class="admin-nav-item active"><i>📦</i> Orders</a>
+            <a href="" onclick="window.location.href=CTX+'/admin/users.html';return false;" class="admin-nav-item"><i>👥</i> Users</a>
+            <a href="" onclick="window.location.href=CTX+'/index.html';return false;" class="admin-nav-item"><i>🏠</i> View Store</a>
+            <a onclick="adminLogout()" class="admin-nav-item" style="color:#ff6b6b;cursor:pointer"><i>🚪</i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="admin-content">
+        <div class="admin-header">
+            <h1>📦 All Orders</h1>
+            <div style="color:var(--gray-500);font-size:13px" id="orderCount"></div>
+        </div>
+
+        <!-- Filter bar -->
+        <div style="background:var(--white);border-radius:10px;padding:16px 20px;box-shadow:var(--shadow);margin-bottom:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search by customer or order ID..." style="max-width:300px" oninput="filterOrders()">
+            <select id="statusFilter" class="form-control form-select" style="width:auto" onchange="filterOrders()">
+                <option value="">All Statuses</option>
+                <option value="PENDING">PENDING</option>
+                <option value="APPROVED">APPROVED</option>
+                <option value="REJECTED">REJECTED</option>
+            </select>
+        </div>
+
+        <div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">
+            <div id="ordersTable">
+                <div style="text-align:center;padding:40px"><div class="spinner"></div></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+    let allOrders = [];
+
+    async function loadOrders() {
+        const data = await apiGet('/admin/orders');
+        allOrders = data.orders || [];
+        document.getElementById('orderCount').textContent = `${allOrders.length} total orders`;
+        renderTable(allOrders);
+    }
+
+    function filterOrders() {
+        const kw = document.getElementById('searchInput').value.toLowerCase();
+        const status = document.getElementById('statusFilter').value;
+        const filtered = allOrders.filter(o => {
+            const matchKw = !kw || o.userName.toLowerCase().includes(kw) || (o.orderId||'').toLowerCase().includes(kw) || o.userEmail.toLowerCase().includes(kw);
+            const matchStatus = !status || o.status === status;
+            return matchKw && matchStatus;
+        });
+        renderTable(filtered);
+    }
+
+    function renderTable(orders) {
+        if (orders.length === 0) {
+            document.getElementById('ordersTable').innerHTML = '<div style="text-align:center;padding:60px"><div style="font-size:48px;margin-bottom:12px">📦</div><h3>No orders found</h3></div>';
+            return;
+        }
+        const badge = s => {
+            const cls = s==='APPROVED'?'badge-success':s==='PENDING'?'badge-warning':'badge-danger';
+            return `<span class="badge ${cls}">${s}</span>`;
+        };
+        document.getElementById('ordersTable').innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Delivery</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+            ${orders.map(o => `
+            <tr>
+                <td style="font-weight:700;color:var(--red)">${o.orderId || '#'+o.id}</td>
+                <td>
+                    <div style="font-weight:600">${o.userName}</div>
+                    <div style="font-size:12px;color:var(--gray-500)">${o.userEmail}</div>
+                </td>
+                <td>${o.itemCount} item(s)</td>
+                <td style="font-weight:700">LKR ${parseFloat(o.total).toLocaleString()}</td>
+                <td style="font-size:13px">${o.delivery}</td>
+                <td>
+                    ${badge(o.status)}
+                    <select onchange="updateStatus(${o.id}, this.value)" style="font-size:11px;margin-top:4px;border:1px solid var(--gray-200);border-radius:4px;padding:2px 4px;cursor:pointer" title="Change status">
+                        <option value="">Change...</option>
+                        <option value="PENDING">PENDING</option>
+                        <option value="APPROVED">APPROVED</option>
+                        <option value="REJECTED">REJECTED</option>
+                    </select>
+                </td>
+                <td style="font-size:12px;color:var(--gray-500)">${o.createdAt ? o.createdAt.split('T')[0] : ''}</td>
+                <td>
+                    <a href="" onclick="window.location.href=CTX+'/invoice.html?orderId=${o.id}';return false;" class="btn btn-sm btn-dark">🧾 Invoice</a>
+                </td>
+            </tr>`).join('')}
+            </tbody>
+        </table>`;
+    }
+
+    async function updateStatus(orderId, status) {
+        if (!status) return;
+        const res = await fetch(`${API}/admin/orders/${orderId}/status`, {
+            method: 'PUT', headers: {'Content-Type':'application/json'}, credentials: 'include',
+            body: JSON.stringify({ status })
+        }).then(r => r.json());
+        if (res.status) { showToast('Order status updated!', 'success'); loadOrders(); }
+        else showToast(res.message || 'Update failed!', 'error');
+    }
+
+    async function adminLogout() {
+        await apiGet('/auth/logout');
+        window.location.replace(CTX + '/sign-in.html');
+    }
+
+    loadOrders();
+</script>
+</body>
+</html>

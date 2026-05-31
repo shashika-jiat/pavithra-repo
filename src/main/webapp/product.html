@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product - SL Smart Fashion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="header-placeholder"></div>
+
+<div id="productContainer">
+    <div style="text-align:center;padding:80px"><div class="spinner"></div><p style="margin-top:16px;color:var(--gray-500)">Loading product...</p></div>
+</div>
+
+<!-- Related Products -->
+<section class="section section-alt" id="relatedSection" style="display:none">
+    <div class="section-header">
+        <div class="label">You May Also Like</div>
+        <h2>Related Products</h2>
+    </div>
+    <div id="relatedGrid" class="products-grid"></div>
+</section>
+
+<div id="footer-placeholder"></div>
+
+<script src="assets/js/app.js"></script>
+<script>
+    initPage('');
+    const productId = new URLSearchParams(window.location.search).get('id');
+
+    async function loadProduct() {
+        if (!productId) { document.getElementById('productContainer').innerHTML = '<div style="text-align:center;padding:80px"><h2>Product not found!</h2><a href="/slsmartfashion/index.html" class="btn btn-primary" style="margin-top:20px">Go Home</a></div>'; return; }
+        const data = await apiGet(`/products/${productId}`);
+        if (!data.status) { document.getElementById('productContainer').innerHTML = `<div style="text-align:center;padding:80px"><h2>${data.message || 'Product not found!'}</h2></div>`; return; }
+        renderProduct(data.product);
+    }
+
+    function renderProduct(p) {
+        const imgs = p.images && p.images.length > 0 ? p.images : ['/assets/img/no-image.svg'];
+        const hasDiscount = p.discount > 0;
+        const savings = hasDiscount ? (p.price - p.finalPrice).toFixed(2) : 0;
+        const stockStatus = p.qty <= 0 ? 'out-stock' : p.qty <= 5 ? 'low-stock' : 'in-stock';
+        const stockText = p.qty <= 0 ? '❌ Out of Stock' : p.qty <= 5 ? `⚠️ Only ${p.qty} left!` : `✅ In Stock (${p.qty} available)`;
+
+        document.title = `${p.name} - SL Smart Fashion`;
+
+        document.getElementById('productContainer').innerHTML = `
+        <div class="product-detail">
+            <div class="product-gallery">
+                <div class="main-image">
+                    <img id="mainImg" src="${imgs[0]}" alt="${p.name}" onerror="this.src='/assets/img/no-image.svg'">
+                </div>
+                <div class="thumbnail-strip">
+                    ${imgs.map((img, i) => `
+                    <div class="thumbnail ${i===0?'active':''}" onclick="switchImg('${img}', this)">
+                        <img src="${img}" alt="View ${i+1}" onerror="this.src='/assets/img/no-image.svg'">
+                    </div>`).join('')}
+                </div>
+            </div>
+
+            <div class="product-info">
+                <div class="category-tag">🏷️ ${p.categoryName || 'Fashion'}</div>
+                <h1>${p.name}</h1>
+
+                <div class="stock-indicator ${stockStatus}">${stockText}</div>
+
+                <div class="price-section">
+                    ${hasDiscount ? `
+                        <div class="original-price">LKR ${parseFloat(p.price).toLocaleString()}</div>
+                        <div class="final-price">LKR ${parseFloat(p.finalPrice).toLocaleString()}</div>
+                        <div class="savings">🏷️ You save LKR ${parseFloat(savings).toLocaleString()} (${p.discount}% OFF)</div>
+                    ` : `
+                        <div class="final-price">LKR ${parseFloat(p.price).toLocaleString()}</div>
+                    `}
+                </div>
+
+                <div class="product-attrs">
+                    ${p.sizeValue ? `<div class="attr-item"><div class="attr-label">📏 Size</div><div class="attr-value">${p.sizeValue}</div></div>` : ''}
+                    ${p.colorValue ? `<div class="attr-item"><div class="attr-label">🎨 Color</div><div class="attr-value">${p.colorValue}</div></div>` : ''}
+                    ${p.categoryName ? `<div class="attr-item"><div class="attr-label">🏷️ Category</div><div class="attr-value">${p.categoryName}</div></div>` : ''}
+                    ${p.createdAt ? `<div class="attr-item"><div class="attr-label">📅 Added</div><div class="attr-value">${p.createdAt}</div></div>` : ''}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <p style="color:var(--gray-500);font-size:14px;line-height:1.8;background:var(--gray-100);padding:16px;border-radius:8px">${p.description}</p>
+                </div>
+
+                <div class="add-to-cart-section" style="flex-wrap:wrap;gap:14px">
+                    <div class="qty-control">
+                        <button class="qty-btn" onclick="changeQty(-1)">−</button>
+                        <input type="number" id="qty" class="qty-input" value="1" min="1" max="${p.qty}" readonly>
+                        <button class="qty-btn" onclick="changeQty(1)">+</button>
+                    </div>
+                    ${p.qty > 0 ? `
+                    <button class="btn btn-primary" onclick="addToCartQty(${p.id})" style="flex:1;min-width:180px">
+                        🛒 Add to Cart
+                    </button>
+                    <button class="btn btn-dark" onclick="buyNow(${p.id})" style="flex:1;min-width:180px">
+                        ⚡ Buy Now
+                    </button>` : `
+                    <button class="btn btn-outline" disabled style="flex:1;opacity:0.5;min-width:180px">Out of Stock</button>`}
+                </div>
+
+                <div style="margin-top:24px;display:flex;gap:16px;flex-wrap:wrap">
+                    <div style="display:flex;align-items:center;gap:8px;color:var(--gray-500);font-size:13px">🚚 Fast Delivery Island-wide</div>
+                    <div style="display:flex;align-items:center;gap:8px;color:var(--gray-500);font-size:13px">🔒 Secure PayHere Payment</div>
+                    <div style="display:flex;align-items:center;gap:8px;color:var(--gray-500);font-size:13px">🔄 7-Day Returns</div>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function switchImg(src, el) {
+        document.getElementById('mainImg').src = src;
+        document.querySelectorAll('.thumbnail').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function changeQty(delta) {
+        const inp = document.getElementById('qty');
+        let v = parseInt(inp.value) + delta;
+        const max = parseInt(inp.max);
+        if (v < 1) v = 1;
+        if (v > max) v = max;
+        inp.value = v;
+    }
+
+    async function addToCartQty(pid) {
+        const qty = document.getElementById('qty').value;
+        const data = await apiGet(`/cart/add?productId=${pid}&qty=${qty}`);
+        if (data.status) { showToast('Added to cart! 🛒', 'success'); loadCartCount(); }
+        else showToast(data.message || 'Failed!', 'error');
+    }
+
+    async function buyNow(pid) {
+        const qty = document.getElementById('qty').value;
+        const data = await apiGet(`/cart/add?productId=${pid}&qty=${qty}`);
+        if (data.status) window.location.href = '/slsmartfashion/cart.html';
+        else showToast(data.message || 'Failed!', 'error');
+    }
+
+    loadProduct();
+</script>
+</body>
+</html>
